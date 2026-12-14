@@ -3,7 +3,9 @@ export HOME=/home/node
 export USER=node
 export PATH=/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin
 export BRIDGE_HOST="${BRIDGE_HOST:-127.0.0.1}"
+export BRIDGE_PORT="${BRIDGE_PORT:-13000}"
 export ONEBOT_WS_HOST="${ONEBOT_WS_HOST:-127.0.0.1}"
+export ONEBOT_WS_PORT="${ONEBOT_WS_PORT:-3001}"
 if [ -z "${ONEBOT_TOKEN:-}" ] && [ -s /data/state/secrets/onebot-token ]; then
   export ONEBOT_TOKEN="$(cat /data/state/secrets/onebot-token)"
 fi
