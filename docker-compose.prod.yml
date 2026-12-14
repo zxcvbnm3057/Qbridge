@@ -1,21 +1,30 @@
 services:
   qbridge:
-    image: ${QBRIDGE_IMAGE:-qbridge:stable}
+    image: ghcr.io/zxcvbnm3057/qbridge:latest
     container_name: qbridge
     restart: unless-stopped
     hostname: qbridge
     mac_address: "02:42:ac:11:00:52"
     volumes:
       - ./data:/data
-    env_file:
-      - path: .env
-        required: false
+    shm_size: 512mb
     environment:
       MEDIA_BASE_URL: http://qbridge:8080
-    shm_size: 512mb
+      # 非必须项：有需要时取消注释
+      # AUTO_LOGIN_QQ: "123456789"
+      # GROUPS_MODE: whitelist
+      # GROUP_IDS: "123456789,987654321"
+      # DB_BACKEND: postgres
+      # DATABASE_URL: postgres://user:pass@host:5432/qbridge?sslmode=require
+      # MCP_TOKEN: "change-me"
+      # ONEBOT_TOKEN: "change-me"
+      # MCP_ADMIN_TOKEN: "change-me"
+      # ENABLE_ADMIN_MCP: "true"
+      # NOTIFY_ALLOW_OTHERS: "true"
+      # TZ: Asia/Shanghai
     networks:
       - dsh_net
 networks:
   dsh_net:
     external: true
-    name: ${DSH_NETWORK:-dsh_default}
+    name: dsh_default  # 改成 DSH 实际所在网络名

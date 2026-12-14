@@ -20,9 +20,8 @@
 要求：Docker 24+、Docker Compose v2。
 
 ```bash
-cp .env.example .env
-# .env 可以留空；MCP_TOKEN 和 ONEBOT_TOKEN 首次启动会自动生成
-# 默认采集所有群；如需限制，设置 GROUPS_MODE=whitelist 和 GROUP_IDS=...
+# 所有配置都有默认值；需要覆盖时编辑 compose 中注释掉的 environment
+# token 首次启动会自动生成，默认采集所有群
 
 docker compose -f docker-compose.dev.yml up -d --build
 docker logs -f qbridge-dev
@@ -75,17 +74,17 @@ cp config.example.yaml data/config/config.yaml
 
 容器内路径是 `/data/config/config.yaml`。`config.example.yaml` 展示了 whitelist 写法；不创建该文件时默认采集所有群。
 
-所有环境变量都是可选的。需要覆盖时在 `.env` 中设置，Compose 会通过 `env_file` 传入容器；不需要把配置逐项写进 compose。
+所有环境变量都是可选的。需要覆盖时直接取消 `docker-compose.*.yml` 中 `environment` 下的注释并修改；不再使用 `.env` 文件。
 
 ## 生产部署
 
 生产环境加入 DSH 所在 Compose 网络，不发布端口：
 
 ```bash
-export DSH_NETWORK=<dsh-compose-network>   # 默认 dsh_default
-docker build -t qbridge:stable .
 docker compose -f docker-compose.prod.yml up -d
 ```
+
+生产 compose 默认使用 `ghcr.io/zxcvbnm3057/qbridge:latest`，网络名默认 `dsh_default`；如果 DSH 所在网络名不同，修改 `docker-compose.prod.yml` 中的 `networks.dsh_net.name`。
 
 DSH 使用：
 
@@ -94,7 +93,7 @@ http://qbridge:8080/mcp
 Authorization: Bearer <MCP_TOKEN>
 ```
 
-`MCP_TOKEN` / `ONEBOT_TOKEN` 未显式设置时会自动生成并保存在容器内 `/data/state/secrets/`，重启后保持稳定。需要固定 token 时再通过 `.env` 或环境变量设置。
+`MCP_TOKEN` / `ONEBOT_TOKEN` 未显式设置时会自动生成并保存在容器内 `/data/state/secrets/`，重启后保持稳定。需要固定 token 时，在 compose 的 `environment` 中取消 `MCP_TOKEN` / `ONEBOT_TOKEN` 注释并填写。
 
 读取自动生成的 token：
 

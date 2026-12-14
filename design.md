@@ -1632,7 +1632,7 @@ s6-overlay
 
 ## 11.2 Docker Compose
 
-Compose 只保留运行所需的最小字段。其余配置使用镜像默认值、`/data/config/config.yaml` 或可选 `.env`（通过 `env_file` 传入）覆盖。
+Compose 只保留最小运行字段；所有可选配置以注释形式写在 `environment` 下，不使用 `.env` 或 `env_file`。
 
 ### 开发环境 compose
 
@@ -1649,10 +1649,21 @@ services:
       - "127.0.0.1:8080:8080"
     volumes:
       - ./data:/data
-    env_file:
-      - path: .env
-        required: false
     shm_size: 512mb
+    # 需要覆盖时取消注释并补充 environment:
+    # environment:
+    #   AUTO_LOGIN_QQ: "123456789"
+    #   GROUPS_MODE: whitelist
+    #   GROUP_IDS: "123456789"
+    #   DB_BACKEND: postgres
+    #   DATABASE_URL: postgres://user:pass@host:5432/qbridge?sslmode=require
+    #   MCP_TOKEN: "change-me"
+    #   ONEBOT_TOKEN: "change-me"
+    #   MCP_ADMIN_TOKEN: "change-me"
+    #   ENABLE_ADMIN_MCP: "true"
+    #   NOTIFY_ALLOW_OTHERS: "true"
+    #   MEDIA_BASE_URL: http://127.0.0.1:8080
+    #   TZ: Asia/Shanghai
 ```
 
 开发环境说明：
@@ -1660,7 +1671,7 @@ services:
 - 只发布 MCP/media/health 的 `8080`；不发布二维码页面端口。
 - 登录二维码通过 `docker logs` 获取，或从 `/data/state/login/qrcode.png` 取出。
 - 如果 DSH 在另一台机器或另一个容器中，使用开发机 IP `192.168.137.50:8080` 或 `host.docker.internal:8080`，并确保只在内网可达。
-- 如果 DSH 通过开发机 IP 访问，需要覆盖 `MEDIA_BASE_URL`。
+- 如果 DSH 通过开发机 IP 访问，需要取消注释并覆盖 `MEDIA_BASE_URL`。
 - 配置文件放在 `data/config/config.yaml`，不单独挂载 `/app/config`。
 
 ### 生产环境 compose
@@ -1670,33 +1681,42 @@ services:
 ```yaml
 services:
   qbridge:
-    image: ${QBRIDGE_IMAGE:-qbridge:stable}
+    image: ghcr.io/zxcvbnm3057/qbridge:latest
     container_name: qbridge
     restart: unless-stopped
     hostname: qbridge
     mac_address: "02:42:ac:11:00:52"
     volumes:
       - ./data:/data
-    env_file:
-      - path: .env
-        required: false
+    shm_size: 512mb
     environment:
       MEDIA_BASE_URL: http://qbridge:8080
-    shm_size: 512mb
+      # 非必须项：有需要时取消注释
+      # AUTO_LOGIN_QQ: "123456789"
+      # GROUPS_MODE: whitelist
+      # GROUP_IDS: "123456789"
+      # DB_BACKEND: postgres
+      # DATABASE_URL: postgres://user:pass@host:5432/qbridge?sslmode=require
+      # MCP_TOKEN: "change-me"
+      # ONEBOT_TOKEN: "change-me"
+      # MCP_ADMIN_TOKEN: "change-me"
+      # ENABLE_ADMIN_MCP: "true"
+      # NOTIFY_ALLOW_OTHERS: "true"
+      # TZ: Asia/Shanghai
     networks:
       - dsh_net
 networks:
   dsh_net:
     external: true
-    name: ${DSH_NETWORK:-dsh_default}
+    name: dsh_default  # 改成 DSH 实际所在网络名
 ```
 
 生产环境说明：
 
 - 不发布任何端口；DSH 通过 `http://qbridge:8080/mcp` 访问。
 - `MCP_TOKEN` 和 `ONEBOT_TOKEN` 未设置时自动生成并持久化到 `/data/state/secrets/`；`MCP_ADMIN_TOKEN` 在 `ENABLE_ADMIN_MCP=true` 且未设置时同样自动生成。DSH 配置时读取 `/data/state/secrets/mcp-token`。
-- `MEDIA_BASE_URL` 使用 Compose 服务名 `qbridge`；如需修改可覆盖。
-- `DSH_NETWORK` 默认 `dsh_default`；实际网络名不同时在 `.env` 中设置。
+- `MEDIA_BASE_URL` 使用 Compose 服务名 `qbridge`。
+- 网络名默认 `dsh_default`；实际网络名不同时直接修改 compose 文件。
 - 登录二维码通过 `docker logs -f qbridge` 获取；需要图片时：
 
 ```bash

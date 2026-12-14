@@ -5,7 +5,6 @@ logs/
 *.log
 .env
 .env.*
-!.env.example
 coverage/
 .DS_Store
 qrcode.png

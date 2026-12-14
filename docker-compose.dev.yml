@@ -10,7 +10,18 @@ services:
       - "127.0.0.1:8080:8080"
     volumes:
       - ./data:/data
-    env_file:
-      - path: .env
-        required: false
     shm_size: 512mb
+    # 所有配置都有默认值。需要覆盖时取消注释并补充 environment:
+    # environment:
+    #   AUTO_LOGIN_QQ: "123456789"
+    #   GROUPS_MODE: whitelist
+    #   GROUP_IDS: "123456789,987654321"
+    #   DB_BACKEND: postgres
+    #   DATABASE_URL: postgres://user:pass@host:5432/qbridge?sslmode=require
+    #   MCP_TOKEN: "change-me"
+    #   ONEBOT_TOKEN: "change-me"
+    #   MCP_ADMIN_TOKEN: "change-me"
+    #   ENABLE_ADMIN_MCP: "true"
+    #   NOTIFY_ALLOW_OTHERS: "true"
+    #   MEDIA_BASE_URL: http://127.0.0.1:8080
+    #   TZ: Asia/Shanghai
