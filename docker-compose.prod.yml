@@ -9,19 +9,20 @@ services:
       - ./data:/data
     shm_size: 512mb
     environment:
+      # 生产环境 MCP 返回的媒体下载地址前缀，使用 Compose 服务名
       MEDIA_BASE_URL: http://qbridge:8080
       # 非必须项：有需要时取消注释
-      # AUTO_LOGIN_QQ: "123456789"
-      # GROUPS_MODE: whitelist
-      # GROUP_IDS: "123456789,987654321"
-      # DB_BACKEND: postgres
+      # AUTO_LOGIN_QQ: "123456789"  # 自动快登 QQ 号；不填则使用最近登录账号
+      # GROUPS_MODE: whitelist        # all=所有群（默认）；whitelist=仅 GROUP_IDS
+      # GROUP_IDS: "123456789"        # whitelist 模式下的群号，逗号分隔
+      # DB_BACKEND: postgres          # sqlite（默认）或 postgres
       # DATABASE_URL: postgres://user:pass@host:5432/qbridge?sslmode=require
-      # MCP_TOKEN: "change-me"
-      # ONEBOT_TOKEN: "change-me"
-      # MCP_ADMIN_TOKEN: "change-me"
-      # ENABLE_ADMIN_MCP: "true"
-      # NOTIFY_ALLOW_OTHERS: "true"
-      # TZ: Asia/Shanghai
+      # MCP_TOKEN: "change-me"        # /mcp 和 /media 的 Token；不填自动生成
+      # ONEBOT_TOKEN: "change-me"     # 内部 OneBot Token；不填自动生成
+      # MCP_ADMIN_TOKEN: "change-me"  # /mcp/admin 管理 Token；不填自动生成
+      # ENABLE_ADMIN_MCP: "true"      # 启用 /mcp/admin；默认 false
+      # NOTIFY_ALLOW_OTHERS: "true"   # 允许 MCP 私聊发给别人；默认只允许自己
+      # TZ: Asia/Shanghai             # 容器和日志时区
     networks:
       - dsh_net
 networks:

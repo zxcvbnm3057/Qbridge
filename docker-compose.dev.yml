@@ -11,17 +11,29 @@ services:
     volumes:
       - ./data:/data
     shm_size: 512mb
-    # 所有配置都有默认值。需要覆盖时取消注释并补充 environment:
+    # 默认不需要任何环境变量。需要覆盖时，取消注释整段 environment: 和对应项。
     # environment:
+    #   # 自动快登使用的 QQ 号；不填则由 Waylay 选择最近登录账号
     #   AUTO_LOGIN_QQ: "123456789"
+    #   # 采集范围：all=所有群（默认）；whitelist=仅采集 GROUP_IDS
     #   GROUPS_MODE: whitelist
+    #   # whitelist 模式下要采集的群号，逗号分隔
     #   GROUP_IDS: "123456789,987654321"
+    #   # 数据库后端：sqlite（默认）或 postgres
     #   DB_BACKEND: postgres
+    #   # DB_BACKEND=postgres 时必填的 PostgreSQL 连接串
     #   DATABASE_URL: postgres://user:pass@host:5432/qbridge?sslmode=require
+    #   # 客户端访问 /mcp 和 /media 的 Bearer Token；不填自动生成
     #   MCP_TOKEN: "change-me"
+    #   # QBridge 连接内部 Waylay OneBot 的 Token；不填自动生成
     #   ONEBOT_TOKEN: "change-me"
+    #   # /mcp/admin 的管理 Token；ENABLE_ADMIN_MCP=true 且不填时自动生成
     #   MCP_ADMIN_TOKEN: "change-me"
+    #   # 是否启用 /mcp/admin 清理/统计工具；默认 false
     #   ENABLE_ADMIN_MCP: "true"
+    #   # 是否允许 MCP 私聊发给其他 QQ；默认 false，只允许发给自己
     #   NOTIFY_ALLOW_OTHERS: "true"
+    #   # MCP 返回的媒体下载地址前缀；开发默认 http://127.0.0.1:8080
     #   MEDIA_BASE_URL: http://127.0.0.1:8080
+    #   # 容器和日志时区；默认 Asia/Shanghai
     #   TZ: Asia/Shanghai

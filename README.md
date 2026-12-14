@@ -76,6 +76,52 @@ cp config.example.yaml data/config/config.yaml
 
 所有环境变量都是可选的。需要覆盖时直接取消 `docker-compose.*.yml` 中 `environment` 下的注释并修改；不再使用 `.env` 文件。
 
+### Compose 配置项说明
+
+| 配置项 | 默认 | 说明 |
+|---|---|---|
+| `AUTO_LOGIN_QQ` | 空 | 自动快登使用的 QQ 号；不填时 Waylay 会选择最近登录过的账号 |
+| `GROUPS_MODE` | `all` | 采集范围：`all` 采集所有群；`whitelist` 只采集 `GROUP_IDS` 中的群 |
+| `GROUP_IDS` | 空 | `whitelist` 模式下的群号，逗号分隔，例如 `123456789,987654321` |
+| `DB_BACKEND` | `sqlite` | 数据库后端：`sqlite` 或 `postgres` |
+| `DATABASE_URL` | 空 | `DB_BACKEND=postgres` 时必填，例如 `postgres://user:pass@host:5432/qbridge?sslmode=require` |
+| `MCP_TOKEN` | 自动生成 | 访问 `/mcp` 和 `/media/{id}` 的 Bearer Token；不填时保存到 `/data/state/secrets/mcp-token` |
+| `ONEBOT_TOKEN` | 自动生成 | QBridge 连接内部 Waylay OneBot 的 Token；不填时保存到 `/data/state/secrets/onebot-token` |
+| `MCP_ADMIN_TOKEN` | 自动生成 | `/mcp/admin` 的管理 Token；`ENABLE_ADMIN_MCP=true` 且不填时自动生成 |
+| `ENABLE_ADMIN_MCP` | `false` | 是否启用 `/mcp/admin` 下的清理和统计工具 |
+| `NOTIFY_ALLOW_OTHERS` | `false` | 是否允许 MCP 私聊发给非当前登录 QQ；`false` 时只允许发给自己 |
+| `MEDIA_BASE_URL` | 开发 `http://127.0.0.1:8080`；生产 `http://qbridge:8080` | MCP 返回的媒体下载 URL 前缀；DSH 无法访问该地址时需要修改 |
+| `TZ` | `Asia/Shanghai` | 容器和日志时区；数据库时间仍统一使用 Unix 秒 |
+
+### 高级配置项
+
+> 以下项默认不需要设置，只有部署环境特殊时才覆盖。
+
+| 配置项 | 默认 | 说明 |
+|---|---|---|
+| `MCP_HOST` / `MCP_PORT` | `0.0.0.0` / `8080` | MCP、媒体和健康检查的监听地址与端口；改端口时开发 Compose 的端口映射也要同步改 |
+| `QB_RUNTIME` | `waylay` | 运行时适配器：`waylay` 或开发用 `mock` |
+| `WAYLAY_MODE` | `standalone` | Waylay 运行模式；`standalone` 无头运行，`protocol` 需要外部签名服务，`desktop` 需要桌面环境 |
+| `WAYLAY_BASE_URL` | `http://127.0.0.1:13000` | Waylay 状态和二维码 HTTP 接口地址 |
+| `ONEBOT_WS_URL` | `ws://127.0.0.1:3001` | QBridge 连接 Waylay OneBot 正向 WebSocket 的地址 |
+| `DATA_DIR` | `/data` | 数据根目录；需要容器内所有持久化数据都在这里 |
+| `SQLITE_PATH` | `/data/database/qbridge.db` | SQLite 数据库文件路径 |
+| `MEDIA_DIR` | `/data/media` | SQLite 模式下的媒体文件目录 |
+| `LOGIN_QR_PNG` | `/data/state/login/qrcode.png` | 当前登录二维码 PNG 的保存路径 |
+| `PG_SCHEMA` | `public` | PostgreSQL schema |
+| `PG_SSL` | `false` | PostgreSQL 是否使用 TLS；远程生产数据库通常设为 `true` |
+| `PG_POOL_MAX` | `10` | PostgreSQL 连接池最大连接数 |
+| `MEDIA_MAX_SIZE_MB` | `100` | 单个媒体文件最大下载大小，超过后标记 `too_large` |
+| `STORE_RAW_EVENT` | `true` | 是否保存完整 OneBot 原始事件；设为 `false` 可节省数据库空间 |
+| `LOG_LEVEL` | `info` | 日志级别：`debug`、`info`、`warn`、`error` |
+| `CONFIG_PATH` | `/data/config/config.yaml` | 群采集 YAML 配置路径；通常不要修改 |
+| `LOGIN_POLL_MS` | `5000` | 登录状态和二维码轮询间隔（毫秒） |
+| `GROUP_SYNC_INTERVAL_MS` | `600000` | 群和成员列表定时同步间隔（毫秒）；登录成功后还会立即同步一次 |
+| `MEDIA_RETRY_INTERVAL_MS` | `60000` | 媒体下载重试扫描间隔（毫秒） |
+| `MEDIA_RETRY_LIMIT` | `20` | 每次重试扫描最多处理的媒体数量 |
+| `PURGE_BATCH_SIZE` | `1000` | 清理历史数据时每批删除的消息数量 |
+| `NOTIFY_TEST_TEXT` | `QBridge notification test` | `notify-self` 命令的默认测试文本 |
+
 ## 生产部署
 
 生产环境加入 DSH 所在 Compose 网络，不发布端口：
