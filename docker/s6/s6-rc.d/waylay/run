@@ -1,0 +1,8 @@
+#!/command/with-contenv sh
+export HOME=/home/node
+export USER=node
+export PATH=/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin
+if [ -z "${ONEBOT_TOKEN:-}" ] && [ -s /data/state/secrets/onebot-token ]; then
+  export ONEBOT_TOKEN="$(cat /data/state/secrets/onebot-token)"
+fi
+exec /command/s6-setuidgid node /startup.sh

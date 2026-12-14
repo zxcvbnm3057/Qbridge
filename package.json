@@ -1,0 +1,45 @@
+{
+  "name": "qbridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Personal QQ message archive and MCP gateway",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts",
+    "cli": "tsx src/admin/cli.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.20.0",
+    "better-sqlite3": "^12.4.1",
+    "commander": "^14.0.0",
+    "fastify": "^5.6.0",
+    "js-yaml": "^4.1.0",
+    "jsqr": "^1.4.0",
+    "mime-types": "^2.1.35",
+    "pg": "^8.16.0",
+    "pino": "^9.9.0",
+    "pngjs": "^7.0.0",
+    "ws": "^8.18.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/js-yaml": "^4.0.9",
+    "@types/mime-types": "^2.1.4",
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.15.0",
+    "@types/pngjs": "^6.0.5",
+    "@types/ws": "^8.18.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
+}

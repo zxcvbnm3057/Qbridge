@@ -1,0 +1,14 @@
+#!/command/with-contenv sh
+export HOME=/home/node
+export PATH=/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin
+if [ -z "${MCP_TOKEN:-}" ] && [ -s /data/state/secrets/mcp-token ]; then
+  export MCP_TOKEN="$(cat /data/state/secrets/mcp-token)"
+fi
+if [ -z "${MCP_ADMIN_TOKEN:-}" ] && [ -s /data/state/secrets/mcp-admin-token ]; then
+  export MCP_ADMIN_TOKEN="$(cat /data/state/secrets/mcp-admin-token)"
+fi
+if [ -z "${ONEBOT_TOKEN:-}" ] && [ -s /data/state/secrets/onebot-token ]; then
+  export ONEBOT_TOKEN="$(cat /data/state/secrets/onebot-token)"
+fi
+cd /app/qbridge
+exec /command/s6-setuidgid node /usr/local/bin/node dist/index.js

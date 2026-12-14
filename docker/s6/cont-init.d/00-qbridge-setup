@@ -1,0 +1,52 @@
+#!/bin/sh
+set -eu
+
+mkdir -p /data/database /data/media /data/state/waylay /data/state/login /data/logs
+chown -R node:node /data
+
+mkdir -p /data/state/secrets /run/s6/container_environment
+chmod 700 /data/state/secrets
+
+ensure_secret() {
+  name="$1"
+  case "$name" in
+    MCP_TOKEN) file="/data/state/secrets/mcp-token" ;;
+    ONEBOT_TOKEN) file="/data/state/secrets/onebot-token" ;;
+    MCP_ADMIN_TOKEN) file="/data/state/secrets/mcp-admin-token" ;;
+    *) file="/data/state/secrets/$name" ;;
+  esac
+  current=""
+  if [ -s "/run/s6/container_environment/$name" ]; then
+    current=$(cat "/run/s6/container_environment/$name")
+  fi
+  if [ -n "$current" ]; then
+    return
+  fi
+  if [ ! -s "$file" ]; then
+    /usr/local/bin/node -e "process.stdout.write(require('node:crypto').randomBytes(24).toString('hex'))" > "$file"
+    echo "[auth] generated $name at $file"
+  fi
+  current=$(cat "$file")
+  printf '%s' "$current" > "/run/s6/container_environment/$name"
+}
+
+ensure_secret MCP_TOKEN
+ensure_secret ONEBOT_TOKEN
+admin_enabled=""
+if [ -s /run/s6/container_environment/ENABLE_ADMIN_MCP ]; then
+  admin_enabled=$(cat /run/s6/container_environment/ENABLE_ADMIN_MCP)
+fi
+if [ "$admin_enabled" = "true" ]; then
+  ensure_secret MCP_ADMIN_TOKEN
+fi
+chmod 600 /data/state/secrets/* 2>/dev/null || true
+chown -R node:node /data/state/secrets
+
+mkdir -p /tmp/.X11-unix
+chmod 1777 /tmp/.X11-unix
+
+mkdir -p /home/node/.config
+if [ ! -e /home/node/.config/QQ ]; then
+  ln -s /data/state/waylay /home/node/.config/QQ
+fi
+chown -h node:node /home/node/.config/QQ 2>/dev/null || true
