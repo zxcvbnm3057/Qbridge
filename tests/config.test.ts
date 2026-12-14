@@ -38,4 +38,17 @@ describe("loadConfig", () => {
     expect(config.groupIds).toEqual(["999"]);
     fs.rmSync(dir, { recursive: true, force: true });
   });
+
+  it("reads config.yaml from DATA_DIR/config", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "qbridge-config-data-"));
+    fs.mkdirSync(path.join(dir, "config"), { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, "config", "config.yaml"),
+      "qq:\n  groups:\n    mode: whitelist\n    ids:\n      - '555'\n"
+    );
+    const config = loadConfig({ DATA_DIR: dir });
+    expect(config.groupsMode).toBe("whitelist");
+    expect(config.groupIds).toEqual(["555"]);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
 });

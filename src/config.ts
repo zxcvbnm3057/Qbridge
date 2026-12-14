@@ -101,11 +101,10 @@ type FileConfig = {
   };
 };
 
-function loadFileConfig(env: NodeJS.ProcessEnv): FileConfig {
+function loadFileConfig(env: NodeJS.ProcessEnv, dataDir: string): FileConfig {
   const candidates = [
     env.CONFIG_PATH,
-    "/app/config/config.yaml",
-    path.resolve(process.cwd(), "config/config.yaml")
+    path.join(dataDir, "config", "config.yaml")
   ].filter(Boolean) as string[];
 
   for (const candidate of candidates) {
@@ -123,9 +122,8 @@ function loadFileConfig(env: NodeJS.ProcessEnv): FileConfig {
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const parsed = envSchema.parse(env);
-  const file = loadFileConfig(env);
-
   const dataDir = parsed.DATA_DIR;
+  const file = loadFileConfig(env, dataDir);
   const sqlitePath = parsed.SQLITE_PATH || path.join(dataDir, "database", "qbridge.db");
   const mediaDir = parsed.MEDIA_DIR || path.join(dataDir, "media");
   const loginQrPng = parsed.LOGIN_QR_PNG || path.join(dataDir, "state", "login", "qrcode.png");

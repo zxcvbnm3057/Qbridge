@@ -1,0 +1,7 @@
+# Copy to data/config/config.yaml to limit collection to specific groups.
+# Default (when this file is absent) is GROUPS_MODE=all.
+qq:
+  groups:
+    mode: whitelist
+    ids:
+      - "123456789"

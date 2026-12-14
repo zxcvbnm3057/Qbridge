@@ -4,56 +4,13 @@ services:
     image: qbridge:dev
     container_name: qbridge-dev
     restart: unless-stopped
-    hostname: ${WAYLAY_HOSTNAME:-qbridge}
-    mac_address: "${WAYLAY_MAC_ADDRESS:-02:42:ac:11:00:52}"
-
+    hostname: qbridge
+    mac_address: "02:42:ac:11:00:52"
     ports:
       - "127.0.0.1:8080:8080"
-      - "127.0.0.1:13000:13000"
-
     volumes:
       - ./data:/data
-      - ./config:/app/config:ro
-
-    environment:
-      TZ: Asia/Shanghai
-      QB_RUNTIME: waylay
-      WAYLAY_MODE: standalone
-      WAYLAY_HOSTNAME: qbridge
-      DEVICE_NAME: ${DEVICE_NAME:-qbridge}
-      AUTO_LOGIN_QQ: ${AUTO_LOGIN_QQ:-}
-
-      ONEBOT_TOKEN: ${ONEBOT_TOKEN:-}
-      ONEBOT_WS_PORT: "3001"
-      ONEBOT_WS_HOST: 127.0.0.1
-      BRIDGE_PORT: "13000"
-      BRIDGE_HOST: 0.0.0.0
-
-      DB_BACKEND: ${DB_BACKEND:-sqlite}
-      SQLITE_PATH: /data/database/qbridge.db
-      DATABASE_URL: ${DATABASE_URL:-}
-      PG_SCHEMA: ${PG_SCHEMA:-public}
-      PG_SSL: ${PG_SSL:-false}
-
-      MCP_TOKEN: ${MCP_TOKEN:-}
-      MCP_ADMIN_TOKEN: ${MCP_ADMIN_TOKEN:-}
-      ENABLE_ADMIN_MCP: ${ENABLE_ADMIN_MCP:-false}
-
-      GROUPS_MODE: ${GROUPS_MODE:-all}
-      GROUP_IDS: ${GROUP_IDS:-}
-
-      MEDIA_BASE_URL: ${MEDIA_BASE_URL:-http://127.0.0.1:8080}
-      MEDIA_MAX_SIZE_MB: ${MEDIA_MAX_SIZE_MB:-100}
-      LOGIN_QR_PNG: /data/state/login/qrcode.png
-
-      NOTIFY_ALLOW_OTHERS: ${NOTIFY_ALLOW_OTHERS:-false}
-      LOG_LEVEL: ${LOG_LEVEL:-info}
-
+    env_file:
+      - path: .env
+        required: false
     shm_size: 512mb
-
-    healthcheck:
-      test: ["CMD", "/app/qbridge/healthcheck"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 120s

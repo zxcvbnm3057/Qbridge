@@ -463,7 +463,7 @@ QBridge 不提供自己的 HTTP 登录页面或二维码接口。登录所需信
 
 二维码页面 URL 的处理：
 
-- 开发环境通过 `127.0.0.1:13000` 发布，可直接打开。
+- 开发环境默认不发布页面端口；如需页面，可临时映射到宿主机 `127.0.0.1`。
 - 生产环境不发布端口；页面 URL 仍然打印，但只在容器内部可达。
 - 生产环境优先使用 `qr_decoded_url` 或 `qr_png`；需要页面时临时端口映射或 `docker cp`。
 - 如果运行时返回 `0.0.0.0` 作为监听地址，Login Monitor 在日志中统一归一化为 `127.0.0.1`，避免输出不可点击的地址。
@@ -525,7 +525,7 @@ QBridge 使用 `jsQR` + `pngjs` 解码 PNG，得到二维码中的 QQ 登录 URL
 
 ## 4.5 登录安全
 
-- 生产环境 Waylay 的二维码页面只监听容器回环地址；开发环境仅在容器内临时监听 `0.0.0.0`，并只映射到宿主机 `127.0.0.1`。
+- 生产环境 Waylay 的二维码页面只监听容器回环地址；开发环境如临时需要页面，才在容器内监听 `0.0.0.0` 并映射到宿主机 `127.0.0.1`。
 - 生产环境不发布 13000 端口。
 - 开发环境的宿主机端口只绑定 `127.0.0.1`，不绑定 `0.0.0.0`；容器内 Waylay 的 `0.0.0.0` 仅用于把页面映射出来。
 - 二维码 PNG 设置 `0600` 权限。
@@ -708,6 +708,9 @@ SQLite 使用 `INSERT OR IGNORE`，PostgreSQL 使用 `ON CONFLICT DO NOTHING`。
 
 ```text
 /data/
+  config/
+    config.yaml         # 可选群采集配置
+
   database/
     qbridge.db
 
@@ -1629,7 +1632,7 @@ s6-overlay
 
 ## 11.2 Docker Compose
 
-开发环境在当前远程开发机上运行，允许把 MCP 和二维码页面绑定到 `127.0.0.1` 方便调试。
+Compose 只保留运行所需的最小字段。其余配置使用镜像默认值、`/data/config/config.yaml` 或可选 `.env`（通过 `env_file` 传入）覆盖。
 
 ### 开发环境 compose
 
@@ -1640,66 +1643,25 @@ services:
     image: qbridge:dev
     container_name: qbridge-dev
     restart: unless-stopped
-    hostname: ${WAYLAY_HOSTNAME:-qbridge}
-    mac_address: "${WAYLAY_MAC_ADDRESS:-02:42:ac:11:00:52}"
-
+    hostname: qbridge
+    mac_address: "02:42:ac:11:00:52"
     ports:
-      - "127.0.0.1:8080:8080"    # MCP / media / health
-      - "127.0.0.1:13000:13000"  # Waylay 二维码页面，仅开发调试
-
+      - "127.0.0.1:8080:8080"
     volumes:
       - ./data:/data
-      - ./config:/app/config:ro
-
-    environment:
-      TZ: Asia/Shanghai
-      QB_RUNTIME: waylay
-      WAYLAY_MODE: standalone
-      WAYLAY_HOSTNAME: qbridge
-      DEVICE_NAME: ${DEVICE_NAME:-qbridge}
-      AUTO_LOGIN_QQ: ${AUTO_LOGIN_QQ:-}
-      ONEBOT_TOKEN: ${ONEBOT_TOKEN:-}
-      ONEBOT_WS_PORT: "3001"
-      ONEBOT_WS_HOST: 127.0.0.1
-      BRIDGE_PORT: "13000"
-      BRIDGE_HOST: 0.0.0.0
-
-      DB_BACKEND: ${DB_BACKEND:-sqlite}
-      SQLITE_PATH: /data/database/qbridge.db
-      DATABASE_URL: ${DATABASE_URL:-}
-      PG_SCHEMA: ${PG_SCHEMA:-public}
-      PG_SSL: ${PG_SSL:-false}
-
-      MCP_TOKEN: ${MCP_TOKEN:-}
-      MCP_ADMIN_TOKEN: ${MCP_ADMIN_TOKEN:-}
-      ENABLE_ADMIN_MCP: ${ENABLE_ADMIN_MCP:-false}
-
-      MEDIA_BASE_URL: ${MEDIA_BASE_URL:-http://127.0.0.1:8080}
-      MEDIA_MAX_SIZE_MB: ${MEDIA_MAX_SIZE_MB:-100}
-      LOGIN_QR_PNG: /data/state/login/qrcode.png
-
-      GROUPS_MODE: ${GROUPS_MODE:-all}
-      GROUP_IDS: ${GROUP_IDS:-}
-
-      NOTIFY_ALLOW_OTHERS: ${NOTIFY_ALLOW_OTHERS:-false}
-
+    env_file:
+      - path: .env
+        required: false
     shm_size: 512mb
-
-    healthcheck:
-      test: ["CMD", "/app/qbridge/healthcheck"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 120s
 ```
 
 开发环境说明：
 
-- `8080` 只绑定 `127.0.0.1`，通过 SSH 隧道或 DSH 所在网络访问。
-- `13000` 只用于开发时打开二维码页面；如果不需要页面，可以删除该端口映射。
+- 只发布 MCP/media/health 的 `8080`；不发布二维码页面端口。
+- 登录二维码通过 `docker logs` 获取，或从 `/data/state/login/qrcode.png` 取出。
 - 如果 DSH 在另一台机器或另一个容器中，使用开发机 IP `192.168.137.50:8080` 或 `host.docker.internal:8080`，并确保只在内网可达。
-- 如果 DSH 通过开发机 IP 访问，`MEDIA_BASE_URL` 也要改成 `http://192.168.137.50:8080`，否则 MCP 返回的媒体下载 URL 会指向 DSH 自己。
-- 当前开发机内存约 2 GB，建议不要同时在本机运行本地 PostgreSQL；PostgreSQL 联调优先连接远程实例。
+- 如果 DSH 通过开发机 IP 访问，需要覆盖 `MEDIA_BASE_URL`。
+- 配置文件放在 `data/config/config.yaml`，不单独挂载 `/app/config`。
 
 ### 生产环境 compose
 
@@ -1708,64 +1670,21 @@ services:
 ```yaml
 services:
   qbridge:
-    image: qbridge:stable
+    image: ${QBRIDGE_IMAGE:-qbridge:stable}
     container_name: qbridge
     restart: unless-stopped
-    hostname: ${WAYLAY_HOSTNAME:-qbridge}
-    mac_address: "${WAYLAY_MAC_ADDRESS:-02:42:ac:11:00:52}"
-
-    # 不发布 ports；只加入 DSH 内部网络
-    expose:
-      - "8080"
-
+    hostname: qbridge
+    mac_address: "02:42:ac:11:00:52"
     volumes:
       - ./data:/data
-      - ./config:/app/config:ro
-
+    env_file:
+      - path: .env
+        required: false
     environment:
-      TZ: Asia/Shanghai
-      QB_RUNTIME: waylay
-      WAYLAY_MODE: standalone
-      WAYLAY_HOSTNAME: qbridge
-      DEVICE_NAME: ${DEVICE_NAME:-qbridge}
-      AUTO_LOGIN_QQ: ${AUTO_LOGIN_QQ:-}
-      ONEBOT_TOKEN: ${ONEBOT_TOKEN:-}
-      ONEBOT_WS_PORT: "3001"
-      ONEBOT_WS_HOST: 127.0.0.1
-      BRIDGE_PORT: "13000"
-      BRIDGE_HOST: 127.0.0.1
-
-      DB_BACKEND: ${DB_BACKEND:-sqlite}
-      SQLITE_PATH: /data/database/qbridge.db
-      DATABASE_URL: ${DATABASE_URL:-}
-      PG_SCHEMA: ${PG_SCHEMA:-public}
-      PG_SSL: ${PG_SSL:-true}
-
-      MCP_TOKEN: ${MCP_TOKEN:-}
-      MCP_ADMIN_TOKEN: ${MCP_ADMIN_TOKEN:-}
-      ENABLE_ADMIN_MCP: ${ENABLE_ADMIN_MCP:-false}
-
       MEDIA_BASE_URL: http://qbridge:8080
-      MEDIA_MAX_SIZE_MB: ${MEDIA_MAX_SIZE_MB:-100}
-      LOGIN_QR_PNG: /data/state/login/qrcode.png
-
-      GROUPS_MODE: ${GROUPS_MODE:-all}
-      GROUP_IDS: ${GROUP_IDS:-}
-
-      NOTIFY_ALLOW_OTHERS: ${NOTIFY_ALLOW_OTHERS:-false}
-
     shm_size: 512mb
-
     networks:
       - dsh_net
-
-    healthcheck:
-      test: ["CMD", "/app/qbridge/healthcheck"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 120s
-
 networks:
   dsh_net:
     external: true
@@ -1775,10 +1694,9 @@ networks:
 生产环境说明：
 
 - 不发布任何端口；DSH 通过 `http://qbridge:8080/mcp` 访问。
-- `MCP_TOKEN` 和 `ONEBOT_TOKEN` 未设置时，容器首次启动自动生成并持久化到 `/data/state/secrets/`；`MCP_ADMIN_TOKEN` 在 `ENABLE_ADMIN_MCP=true` 且未设置时同样自动生成。DSH 配置时读取 `/data/state/secrets/mcp-token`。
-- Waylay 的二维码页面只监听容器回环地址；开发环境为了打开页面才临时使用 `BRIDGE_HOST=0.0.0.0` 并映射到宿主机 `127.0.0.1`。
-- 生产环境默认先使用 SQLite；PostgreSQL 联调通过后，将 `DB_BACKEND` 改为 `postgres` 并配置 `DATABASE_URL`。
-- `DSH_NETWORK` 是 DSH 所在 Compose 网络名；部署时按实际网络填写。
+- `MCP_TOKEN` 和 `ONEBOT_TOKEN` 未设置时自动生成并持久化到 `/data/state/secrets/`；`MCP_ADMIN_TOKEN` 在 `ENABLE_ADMIN_MCP=true` 且未设置时同样自动生成。DSH 配置时读取 `/data/state/secrets/mcp-token`。
+- `MEDIA_BASE_URL` 使用 Compose 服务名 `qbridge`；如需修改可覆盖。
+- `DSH_NETWORK` 默认 `dsh_default`；实际网络名不同时在 `.env` 中设置。
 - 登录二维码通过 `docker logs -f qbridge` 获取；需要图片时：
 
 ```bash
@@ -1786,20 +1704,19 @@ docker cp qbridge:/data/state/login/qrcode.png ./qrcode.png
 ```
 
 - 生产环境不提供二维码页面端口；日志中的 `qr_page_url` 是容器内部地址。
-- 如果临时需要页面，可临时加 `127.0.0.1:13000:13000` 映射，登录完成后删除。
-- 镜像在开发机构建后，通过 registry 推送，或 `docker save` / `docker load` 转移到生产机。
+- 镜像由 GitHub Actions 构建并推送到 GHCR。
 
 ### 端口
 
 | 端口 | 功能 | 是否发布 |
 |---|---|---|
-| 8080 | MCP / media / health | 生产不发布，开发绑定 127.0.0.1 |
-| 13000 | Waylay 二维码页面 | 仅开发可选发布，生产不发布 |
-| 3001 | Waylay OneBot WS | 永不发布，仅容器回环 |
+| 8080 | MCP / media / health | 生产不发布；开发绑定 127.0.0.1 |
+| 13000 | Waylay 二维码页面 | 不发布，仅容器内部 |
+| 3001 | Waylay OneBot WS | 不发布，仅容器内部 |
 
 ### 健康检查
 
-`/app/qbridge/healthcheck` 检查：
+镜像内置 `/app/qbridge/healthcheck`，检查：
 
 - QBridge HTTP `8080` 可响应。
 - SQLite 可写，或 PostgreSQL 可连接。

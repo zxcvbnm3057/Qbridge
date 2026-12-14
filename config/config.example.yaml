@@ -1,5 +1,0 @@
-qq:
-  groups:
-    mode: whitelist
-    ids:
-      - "123456789"

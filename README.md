@@ -37,7 +37,13 @@ docker logs -f qbridge-dev
 [login] qr_png=/data/state/login/qrcode.png
 ```
 
-用手机 QQ 扫描 `qr_decoded_url` 生成的二维码，或打开 `http://127.0.0.1:13000/qrcode`。登录成功后日志变为：
+用手机 QQ 扫描 `qr_decoded_url` 生成的二维码。没有设置端口映射，页面 URL 是容器内部地址；需要二维码图片时：
+
+```bash
+docker cp qbridge-dev:/data/state/login/qrcode.png ./qrcode.png
+```
+
+登录成功后日志变为：
 
 ```text
 [login] state=online logged_in=true session_ready=true account=...
@@ -57,6 +63,19 @@ docker exec qbridge-dev cat /data/state/secrets/mcp-token
 ```
 
 如果 DSH 不在同一台机器，将 `MEDIA_BASE_URL` 改成 DSH 可访问的开发机地址。
+
+## 配置
+
+默认配置都在镜像和容器内约定好，不需要单独挂载配置文件。群采集规则放在数据目录：
+
+```bash
+mkdir -p data/config
+cp config.example.yaml data/config/config.yaml
+```
+
+容器内路径是 `/data/config/config.yaml`。`config.example.yaml` 展示了 whitelist 写法；不创建该文件时默认采集所有群。
+
+所有环境变量都是可选的。需要覆盖时在 `.env` 中设置，Compose 会通过 `env_file` 传入容器；不需要把配置逐项写进 compose。
 
 ## 生产部署
 
